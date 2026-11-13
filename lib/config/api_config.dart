@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// Configuration constants for UserPortal REST API
+/// Configuration constants for deeds REST API
 class ApiConfig {
   static const String defaultProductionUrl = 'https://deeds.at/api';
   static const String defaultLocalLanUrl = 'http://172.22.105.252:8000/api';

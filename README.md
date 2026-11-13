@@ -1,6 +1,6 @@
-# UserPortal Mobile App (Flutter)
+# deeds Mobile App (at.deeds.app)
 
-A cross-platform mobile application for **iOS**, **Android**, **Web**, and **Desktop** built with Flutter, interfacing seamlessly with the UserPortal PHP REST API.
+A cross-platform mobile application for **iOS**, **Android**, **Web**, and **Desktop** built with Flutter, interfacing seamlessly with the deeds PHP REST API.
 
 ---
 
@@ -30,7 +30,7 @@ A cross-platform mobile application for **iOS**, **Android**, **Web**, and **Des
 ## 🛠️ Project Structure
 
 ```text
-userportal_mobile/
+deeds_app/
 ├── pubspec.yaml
 ├── analysis_options.yaml
 └── lib/
@@ -92,7 +92,7 @@ By default, the app connects to `http://localhost/api`.
 
 ### 3. Run the App
 ```bash
-cd userportal_mobile
+cd deeds_app
 flutter pub get
 flutter run
 ```
