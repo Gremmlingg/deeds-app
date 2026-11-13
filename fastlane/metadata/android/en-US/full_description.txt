@@ -1,0 +1,11 @@
+deeds is a community-driven classifieds and discovery platform.
+
+Features:
+• Browse and filter items across various categories (cars, motorbikes, trucks, and more).
+• Multi-image carousels with high-resolution photos.
+• Detailed vehicle and item specifications (mileage, power, registration date, gear, etc.).
+• In-app private messaging with sellers and real-time thread notifications.
+• Built-in Two-Factor Authentication (2FA) security.
+• Watchlist to save your favorite items.
+• Dark and Light themes.
+• Available in English, German, Bosnian, Chinese, and more.

@@ -1,0 +1,11 @@
+deeds ist eine moderne Kleinanzeigen- und Entdeckungsplattform.
+
+Funktionen:
+• Durchsuchen und Filtern von Inseraten in verschiedenen Kategorien (Autos, Motorräder, LKWs u.v.m.).
+• Bildergalerien mit optimierten hochauflösenden Fotos.
+• Detaillierte Fahrzeugeigenschaften (Kilometerstand, Leistung, Erstzulassung, Getriebe etc.).
+• Integrierter Direktnachrichten-Chat mit Inserenten.
+• Zwei-Faktor-Authentifizierung (2FA) für maximale Kontosicherheit.
+• Merkliste für gespeicherte Favoriten.
+• Dunkel- und Hell-Modus.
+• Mehrsprachig verfügbar (Deutsch, Englisch, Bosnisch, Chinesisch u.v.m.).
