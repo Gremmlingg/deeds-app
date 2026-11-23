@@ -15,7 +15,7 @@ plugins {
 
 android {
     namespace = "at.deeds.app"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -26,7 +26,7 @@ android {
     defaultConfig {
         applicationId = "at.deeds.app"
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = 35
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -39,6 +39,8 @@ android {
                 val rawStoreFile = keystoreProperties["storeFile"] as String
                 storeFile = if (file(rawStoreFile).isAbsolute) file(rawStoreFile) else rootProject.file(rawStoreFile)
                 storePassword = keystoreProperties["storePassword"] as String
+                enableV1Signing = true
+                enableV2Signing = true
             }
         }
     }
