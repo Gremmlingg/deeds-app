@@ -92,6 +92,17 @@ class ItemSubitem {
   bool get isYear => fieldType == 'year';
   bool get isYearMonth => fieldType == 'year_month';
   bool get isDate => fieldType == 'date';
+  bool get isUrl => fieldType == 'url';
+
+  String get displayUrl {
+    if (value.isEmpty) return '';
+    try {
+      final uri = Uri.parse(value.startsWith('http') ? value : 'https://$value');
+      return uri.host.isNotEmpty ? uri.host : value;
+    } catch (_) {
+      return value;
+    }
+  }
 
   String get displayValue {
     if (value.isEmpty) return '';

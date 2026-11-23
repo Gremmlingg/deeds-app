@@ -29,6 +29,7 @@ class SubitemDef {
   bool get isYearMonth => fieldType == 'year_month';
   bool get isDate => fieldType == 'date';
   bool get isNumber => fieldType == 'number';
+  bool get isUrl => fieldType == 'url';
 
   String localizedName(BuildContext context) {
     if (fieldKey.isEmpty) return name;

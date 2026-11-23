@@ -12,6 +12,7 @@
         android:xlargeScreens="true"
         android:anyDensity="true" />
     <application
+        android:extractNativeLibs="true"
         android:label="deeds"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"

@@ -885,10 +885,18 @@ class ItemListScreenState extends State<ItemListScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (int i = 0; i < currentSuper.subitems.length; i++) ...[
-                            if (i > 0) const SizedBox(height: 8),
-                            _buildSubitemFilterRow(context, currentSuper.subitems[i], isDark, years),
-                          ],
+                          () {
+                            final filterableSubs = currentSuper.subitems.where((s) => !s.isUrl).toList();
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (int i = 0; i < filterableSubs.length; i++) ...[
+                                  if (i > 0) const SizedBox(height: 8),
+                                  _buildSubitemFilterRow(context, filterableSubs[i], isDark, years),
+                                ],
+                              ],
+                            );
+                          }(),
                         ],
                       ),
                     ),
@@ -942,6 +950,9 @@ class ItemListScreenState extends State<ItemListScreen> {
     bool isDark,
     List<int> years,
   ) {
+    if (sub.isUrl) {
+      return const SizedBox.shrink();
+    }
     final subLabel = sub.localizedName(context);
     final unitStr = sub.unit.isNotEmpty ? ' (${sub.unit})' : '';
 

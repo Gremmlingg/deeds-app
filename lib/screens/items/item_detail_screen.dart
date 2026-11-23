@@ -1,3 +1,4 @@
+import 'package:url_launcher/url_launcher.dart';
 import '../../widgets/app_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -746,7 +747,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         spacing: 6,
                         runSpacing: 6,
                         children: item.subitems.where((s) => s.value.trim().isNotEmpty).map((s) {
-                          return Container(
+                          final isUrl = s.isUrl;
+                          final pillWidget = Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
@@ -774,17 +776,38 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                     text: s.localizedValue(context),
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      color: s.isBoolean
-                                          ? ((s.value == '1' || s.value.toLowerCase() == 'yes')
-                                              ? (isDark ? const Color(0xFF4ADE80) : Colors.green[700])
-                                              : (isDark ? Colors.grey[400] : Colors.grey[600]))
-                                          : (isDark ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8)),
+                                      decoration: isUrl ? TextDecoration.underline : null,
+                                      color: isUrl
+                                          ? (isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB))
+                                          : (s.isBoolean
+                                              ? ((s.value == '1' || s.value.toLowerCase() == 'yes')
+                                                  ? (isDark ? const Color(0xFF4ADE80) : Colors.green[700])
+                                                  : (isDark ? Colors.grey[400] : Colors.grey[600]))
+                                              : (isDark ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8))),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
                           );
+
+                          if (isUrl && s.value.trim().isNotEmpty) {
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(6),
+                              onTap: () async {
+                                String urlStr = s.value.trim();
+                                if (!urlStr.startsWith('http://') && !urlStr.startsWith('https://')) {
+                                  urlStr = 'https://$urlStr';
+                                }
+                                final uri = Uri.tryParse(urlStr);
+                                if (uri != null) {
+                                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                }
+                              },
+                              child: pillWidget,
+                            );
+                          }
+                          return pillWidget;
                         }).toList(),
                       ),
                     ],

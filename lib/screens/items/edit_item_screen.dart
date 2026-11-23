@@ -1645,7 +1645,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
                   controller: ctrl,
                   keyboardType: sub.fieldType == 'number'
                       ? const TextInputType.numberWithOptions(decimal: true)
-                      : TextInputType.text,
+                      : (sub.isUrl ? TextInputType.url : TextInputType.text),
                   inputFormatters: sub.fieldType == 'number'
                       ? [
                           FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
@@ -1657,6 +1657,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
                   decoration: InputDecoration(
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    hintText: sub.isUrl ? 'https://' : null,
                   ),
                 ),
               ),

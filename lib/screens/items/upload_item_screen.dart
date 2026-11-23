@@ -1078,7 +1078,7 @@ class UploadItemScreenState extends State<UploadItemScreen> {
                   controller: ctrl,
                   keyboardType: sub.fieldType == 'number'
                       ? const TextInputType.numberWithOptions(decimal: true)
-                      : TextInputType.text,
+                      : (sub.isUrl ? TextInputType.url : TextInputType.text),
                   inputFormatters: sub.fieldType == 'number'
                       ? [
                           FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
@@ -1088,6 +1088,7 @@ class UploadItemScreenState extends State<UploadItemScreen> {
                   decoration: InputDecoration(
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    hintText: sub.isUrl ? 'https://' : null,
                   ),
                 ),
               ),
