@@ -1209,7 +1209,8 @@ class _EditItemScreenState extends State<EditItemScreen> {
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _descriptionController,
-                            maxLines: 5,
+                            minLines: 8,
+                            maxLines: 8,
                             maxLength: ItemService.maxDescriptionChars,
                             buildCounter: (ctx, {required currentLength, required isFocused, maxLength}) => null,
                             onChanged: (_) => setState(() {}),

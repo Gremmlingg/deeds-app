@@ -707,7 +707,8 @@ class UploadItemScreenState extends State<UploadItemScreen> {
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: _descController,
-                    maxLines: 4,
+                    minLines: 8,
+                    maxLines: 8,
                     maxLength: ItemService.maxDescriptionChars,
                     buildCounter: (ctx, {required currentLength, required isFocused, maxLength}) => null,
                     onChanged: (_) => setState(() {}),
