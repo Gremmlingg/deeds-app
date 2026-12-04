@@ -301,40 +301,26 @@ class MyItemsScreenState extends State<MyItemsScreen> {
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final crossAxisCount = constraints.maxWidth > 600 ? 3 : (constraints.maxWidth > 380 ? 2 : 1);
-        final cardAspectRatio = crossAxisCount == 1 ? 0.86 : 0.63;
-        return GridView.builder(
-          controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(12.0),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: cardAspectRatio,
-          ),
-          itemCount: _items.length,
-          itemBuilder: (ctx, index) {
-            return ItemCard(
-              item: _items[index],
-              items: _items,
-              index: index,
-              superitem: _selectedSuperitem != 'all' ? _selectedSuperitem : null,
-              searchQuery: null,
-              currentPage: _currentPage,
-              totalPages: _totalPages,
-              totalCount: _totalCount,
-              perPage: _perPage,
-              mine: true,
-              onRefresh: () {
-                _fetchItems(page: _currentPage, refreshSuperitems: true);
-                if (mounted) {
-                  Provider.of<AuthProvider>(context, listen: false).refreshUser();
-                }
-              },
-            );
+    return ItemCardGrid(
+      controller: _scrollController,
+      itemCount: _items.length,
+      itemBuilder: (ctx, index) {
+        return ItemCard(
+          item: _items[index],
+          items: _items,
+          index: index,
+          superitem: _selectedSuperitem != 'all' ? _selectedSuperitem : null,
+          searchQuery: null,
+          currentPage: _currentPage,
+          totalPages: _totalPages,
+          totalCount: _totalCount,
+          perPage: _perPage,
+          mine: true,
+          onRefresh: () {
+            _fetchItems(page: _currentPage, refreshSuperitems: true);
+            if (mounted) {
+              Provider.of<AuthProvider>(context, listen: false).refreshUser();
+            }
           },
         );
       },

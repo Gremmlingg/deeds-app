@@ -10,6 +10,73 @@ import '../screens/items/item_detail_screen.dart';
 import '../services/item_service.dart';
 import '../services/share_service.dart';
 
+/// Multi-column card grid where each row automatically sizes to the natural
+/// height of its tallest tile (matching CSS Grid in the PWA) with zero
+/// excess whitespace between subitems and the date footer.
+class ItemCardGrid extends StatelessWidget {
+  final int itemCount;
+  final Widget Function(BuildContext context, int index) itemBuilder;
+  final ScrollController? controller;
+  final EdgeInsetsGeometry padding;
+  final double crossAxisSpacing;
+  final double mainAxisSpacing;
+
+  const ItemCardGrid({
+    super.key,
+    required this.itemCount,
+    required this.itemBuilder,
+    this.controller,
+    this.padding = const EdgeInsets.all(12.0),
+    this.crossAxisSpacing = 10.0,
+    this.mainAxisSpacing = 10.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final crossAxisCount = constraints.maxWidth > 600
+            ? 3
+            : (constraints.maxWidth > 340 ? 2 : 1);
+        final rowCount = (itemCount + crossAxisCount - 1) ~/ crossAxisCount;
+
+        return ListView.builder(
+          controller: controller,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: padding,
+          itemCount: rowCount,
+          itemBuilder: (ctx, rowIndex) {
+            final startIndex = rowIndex * crossAxisCount;
+            final children = <Widget>[];
+            for (int col = 0; col < crossAxisCount; col++) {
+              if (col > 0) {
+                children.add(SizedBox(width: crossAxisSpacing));
+              }
+              final itemIndex = startIndex + col;
+              if (itemIndex < itemCount) {
+                children.add(Expanded(child: itemBuilder(ctx, itemIndex)));
+              } else {
+                children.add(const Expanded(child: SizedBox.shrink()));
+              }
+            }
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: rowIndex < rowCount - 1 ? mainAxisSpacing : 0,
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children,
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
 class ItemCard extends StatelessWidget {
   final Item item;
   final VoidCallback? onRefresh;
@@ -47,6 +114,26 @@ class ItemCard extends StatelessWidget {
     } catch (_) {
       return raw.split(' ').first;
     }
+  }
+
+  Future<void> _openDetail(BuildContext context) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ItemDetailScreen(
+          itemId: item.id,
+          items: items,
+          initialIndex: index,
+          superitem: superitem,
+          searchQuery: searchQuery,
+          currentPage: currentPage,
+          totalPages: totalPages,
+          totalCount: totalCount,
+          perPage: perPage,
+          mine: mine,
+        ),
+      ),
+    );
+    if (onRefresh != null) onRefresh!();
   }
 
   Future<void> _handleWatchlistTap(BuildContext context) async {
@@ -119,7 +206,7 @@ class ItemCard extends StatelessWidget {
     final mainColor = isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B);
 
     return Padding(
-      padding: const EdgeInsets.only(top: 4.0),
+      padding: const EdgeInsets.only(top: 5.0),
       child: Row(
         children: [
           Flexible(
@@ -332,202 +419,188 @@ class ItemCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final formattedDate = _formatDate(item.createdAt);
+    final dividerColor = isDark ? const Color(0xFF24324A) : Colors.grey[200]!;
 
     return Card(
       elevation: 2,
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: isDark ? const Color(0xFF24324A) : Colors.grey[200]!,
-        ),
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: dividerColor),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: InkWell(
-              onTap: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ItemDetailScreen(
-                      itemId: item.id,
-                      items: items,
-                      initialIndex: index,
-                      superitem: superitem,
-                      searchQuery: searchQuery,
-                      currentPage: currentPage,
-                      totalPages: totalPages,
-                      totalCount: totalCount,
-                      perPage: perPage,
-                      mine: mine,
+          InkWell(
+            onTap: () => _openDetail(context),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Image Box (16:10 aspect ratio matching PWA)
+                Stack(
+                  children: [
+                    AspectRatio(
+                      aspectRatio: 16 / 10,
+                      child: AppNetworkImage(
+                        imageUrl: item.thumbnailUrl,
+                        fallbackUrl: item.coverImageUrl,
+                        fit: BoxFit.cover,
+                        placeholder: _buildPlaceholder(isDark),
+                        errorWidget: _buildPlaceholder(isDark),
+                      ),
                     ),
-                  ),
-                );
-                if (onRefresh != null) onRefresh!();
-              },
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Image Box (16:10 aspect ratio matching PWA)
-                  Stack(
-                    children: [
-                      AspectRatio(
-                        aspectRatio: 16 / 10,
-                        child: AppNetworkImage(
-                          imageUrl: item.thumbnailUrl,
-                          fallbackUrl: item.coverImageUrl,
-                          fit: BoxFit.cover,
-                          placeholder: _buildPlaceholder(isDark),
-                          errorWidget: _buildPlaceholder(isDark),
-                        ),
-                      ),
 
-                      // Superitem Pill Overlay (Top Left)
-                      Positioned(
-                        top: 8,
-                        left: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.65),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            item.localizedSuperitem(context),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                            ),
+                    // Superitem Pill Overlay (Top Left)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.65),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          item.localizedSuperitem(context),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
                       ),
+                    ),
 
-                      // Photo Count Pill (Bottom Right - without icon, matching PWA)
+                    // Photo Count Pill (Bottom Right - without icon, matching PWA)
+                    Positioned(
+                      bottom: 8,
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.65),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '${item.imageCount} ${item.imageCount == 1 ? context.tr('common.image') : context.tr('common.images')}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // Unpublished / Draft Badge (Bottom Left)
+                    if (!item.isPublished)
                       Positioned(
                         bottom: 8,
-                        right: 8,
+                        left: 8,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.65),
-                            borderRadius: BorderRadius.circular(10),
+                            color: Colors.amber.shade800.withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Text(
-                            '${item.imageCount} ${item.imageCount == 1 ? context.tr('common.image') : context.tr('common.images')}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.bold,
-                            ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.visibility_off, size: 10, color: Colors.white),
+                              SizedBox(width: 3),
+                              Text(
+                                'Draft',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
+                  ],
+                ),
 
-                      // Unpublished / Draft Badge (Bottom Left)
-                      if (!item.isPublished)
-                        Positioned(
-                          bottom: 8,
-                          left: 8,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.amber.shade800.withValues(alpha: 0.9),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.visibility_off, size: 10, color: Colors.white),
-                                SizedBox(width: 3),
-                                Text(
-                                  'Draft',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                // Body Info (tight natural height, no Spacer)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(9, 7, 9, 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Title
+                      Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.bold,
                         ),
+                      ),
+
+                      // Description preview (2 lines matching PWA)
+                      const SizedBox(height: 2),
+                      Text(
+                        item.description.trim().isNotEmpty
+                            ? item.description
+                            : context.tr('home.no_description'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          height: 1.3,
+                          fontStyle: item.description.trim().isEmpty ? FontStyle.italic : FontStyle.normal,
+                          color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        ),
+                      ),
+
+                      // Single-line Subitem Pill with caption + extra count (matching PWA)
+                      _buildSubitemPills(context, isDark),
                     ],
                   ),
-
-                  // Body Info
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(9, 7, 9, 5),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Title
-                          Text(
-                            item.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-
-                          // Description preview (2 lines matching PWA)
-                          const SizedBox(height: 2),
-                          Text(
-                            item.description.trim().isNotEmpty
-                                ? item.description
-                                : context.tr('home.no_description'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              height: 1.3,
-                              fontStyle: item.description.trim().isEmpty ? FontStyle.italic : FontStyle.normal,
-                              color: isDark ? Colors.grey[400] : Colors.grey[600],
-                            ),
-                          ),
-
-                          // Single-line Subitem Pill with caption + extra count (matching PWA)
-                          _buildSubitemPills(context, isDark),
-
-                          const Spacer(),
-
-                          // Date footer line (matching PWA .item-card-footer)
-                          if (formattedDate.isNotEmpty)
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.only(top: 4),
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  top: BorderSide(
-                                    color: isDark ? const Color(0xFF24324A) : Colors.grey[200]!,
-                                  ),
-                                ),
-                              ),
-                              child: Text(
-                                formattedDate,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: isDark ? Colors.grey[400] : Colors.grey[600],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
 
-          // Bottom Publisher & Watch/Share Action Bar (matching PWA .item-card-publisher-bar)
-          _buildBottomActionBar(context, isDark, theme),
+          // Date footer + Bottom Publisher & Watch/Share Action Bar
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (formattedDate.isNotEmpty)
+                InkWell(
+                  onTap: () => _openDetail(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 9),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.only(top: 5, bottom: 5),
+                      decoration: BoxDecoration(
+                        border: Border(top: BorderSide(color: dividerColor)),
+                      ),
+                      child: Text(
+                        formattedDate,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              _buildBottomActionBar(context, isDark, theme),
+            ],
+          ),
         ],
       ),
     );

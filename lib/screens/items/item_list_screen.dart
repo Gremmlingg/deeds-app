@@ -1544,61 +1544,46 @@ class ItemListScreenState extends State<ItemListScreen> {
     }
 
     // Grid or List layout for phones and tablets
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final crossAxisCount = constraints.maxWidth > 600 ? 3 : (constraints.maxWidth > 380 ? 2 : 1);
-        final cardAspectRatio = crossAxisCount == 1 ? 0.86 : 0.63;
-
-        return GestureDetector(
-          onHorizontalDragEnd: (details) {
-            if (details.primaryVelocity != null) {
-              if (details.primaryVelocity! < -250 && _currentPage < _totalPages && !_isLoading) {
-                // Swiped Left -> Next page
-                _goToPage(_currentPage + 1);
-              } else if (details.primaryVelocity! > 250 && _currentPage > 1 && !_isLoading) {
-                // Swiped Right -> Previous page
-                _goToPage(_currentPage - 1);
-              }
-            }
-          },
-          child: _isGridView
-              ? GridView.builder(
-                  controller: _scrollController,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(12.0),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    childAspectRatio: cardAspectRatio,
-                  ),
-                  itemCount: _items.length,
-                  itemBuilder: (ctx, index) {
-                    return ItemCard(
-                      item: _items[index],
-                      items: _items,
-                      index: index,
-                      superitem: _selectedSuperitem,
-                      searchQuery: _searchQuery,
-                      currentPage: _currentPage,
-                      totalPages: _totalPages,
-                      totalCount: _totalCount,
-                      perPage: _perPage,
-                      onRefresh: () => _fetchItems(page: _currentPage, refreshSuperitems: true),
-                    );
-                  },
-                )
-              : ListView.builder(
-                  controller: _scrollController,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(vertical: 6.0),
-                  itemCount: _items.length,
-                  itemBuilder: (ctx, index) {
-                    return _buildListItem(_items[index], index);
-                  },
-                ),
-        );
+    return GestureDetector(
+      onHorizontalDragEnd: (details) {
+        if (details.primaryVelocity != null) {
+          if (details.primaryVelocity! < -250 && _currentPage < _totalPages && !_isLoading) {
+            // Swiped Left -> Next page
+            _goToPage(_currentPage + 1);
+          } else if (details.primaryVelocity! > 250 && _currentPage > 1 && !_isLoading) {
+            // Swiped Right -> Previous page
+            _goToPage(_currentPage - 1);
+          }
+        }
       },
+      child: _isGridView
+          ? ItemCardGrid(
+              controller: _scrollController,
+              itemCount: _items.length,
+              itemBuilder: (ctx, index) {
+                return ItemCard(
+                  item: _items[index],
+                  items: _items,
+                  index: index,
+                  superitem: _selectedSuperitem,
+                  searchQuery: _searchQuery,
+                  currentPage: _currentPage,
+                  totalPages: _totalPages,
+                  totalCount: _totalCount,
+                  perPage: _perPage,
+                  onRefresh: () => _fetchItems(page: _currentPage, refreshSuperitems: true),
+                );
+              },
+            )
+          : ListView.builder(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(vertical: 6.0),
+              itemCount: _items.length,
+              itemBuilder: (ctx, index) {
+                return _buildListItem(_items[index], index);
+              },
+            ),
     );
   }
 

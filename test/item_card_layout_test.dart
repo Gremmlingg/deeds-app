@@ -13,7 +13,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  Item buildMiniCooper() {
+  Item buildMiniCooper({int id = 11153}) {
     final subitems = [
       ItemSubitem(fieldKey: 'brand', name: 'Brand', fieldType: 'text', value: 'Mini', unit: ''),
       ItemSubitem(fieldKey: 'model', name: 'Model', fieldType: 'text', value: 'Cooper', unit: ''),
@@ -28,7 +28,7 @@ void main() {
     ];
 
     return Item(
-      id: 11153,
+      id: id,
       userId: 3,
       authorNickname: 'Lenker',
       authorAvatarUrl: '',
@@ -48,7 +48,7 @@ void main() {
     );
   }
 
-  Widget wrapCard(Item item, {bool? mine}) {
+  Widget wrapWidget(Widget child) {
     return MaterialApp(
       locale: const Locale('en'),
       supportedLocales: AppLocalizations.supportedLocales,
@@ -58,67 +58,66 @@ void main() {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: Scaffold(
-        body: SizedBox(
-          width: 178,
-          height: 283,
-          child: ItemCard(
-            item: item,
-            mine: mine,
-          ),
-        ),
-      ),
+      home: Scaffold(body: child),
     );
   }
 
-  testWidgets('ItemCard renders Mini Cooper on My Items with 1-line subitem and bottom Watch/Share buttons', (tester) async {
-    tester.view.physicalSize = const Size(800, 1600);
+  testWidgets('ItemCardGrid has tight gap between subitem and date with no empty space on phone width', (tester) async {
+    tester.view.physicalSize = const Size(824, 1700); // 412dp phone width
     tester.view.devicePixelRatio = 2.0;
 
-    final miniCooper = buildMiniCooper();
-    await tester.pumpWidget(wrapCard(miniCooper, mine: true));
+    final items = [buildMiniCooper(id: 11153), buildMiniCooper(id: 11154)];
+
+    await tester.pumpWidget(
+      wrapWidget(
+        ItemCardGrid(
+          itemCount: items.length,
+          itemBuilder: (ctx, i) => ItemCard(item: items[i]),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Mini Cooper'), findsOneWidget);
-    expect(find.text('Brand: Mini', findRichText: true), findsOneWidget);
-    expect(find.text('+9'), findsOneWidget);
-    expect(find.text('Published'), findsOneWidget);
-    expect(find.text('Nov 4, 2026'), findsOneWidget);
+    expect(find.text('Mini Cooper'), findsNWidgets(2));
+    expect(find.text('Lenker'), findsNWidgets(2));
+    expect(find.text('Brand: Mini', findRichText: true), findsNWidgets(2));
+    expect(find.text('+9'), findsNWidgets(2));
 
+    // Verify gap between subitem pill and date is tight (no huge empty void)
+    final subitemRect = tester.getRect(find.text('+9').first);
+    final dateRect = tester.getRect(find.text('Nov 4, 2026').first);
+    final gap = dateRect.top - subitemRect.bottom;
+    expect(gap, lessThan(20.0));
+
+    // Verify Watch and Share buttons have identical size and sit in the bottom bar
     final watchFinder = find.byKey(const ValueKey('item_card_watch_11153'));
     final shareFinder = find.byKey(const ValueKey('item_card_share_11153'));
-    expect(watchFinder, findsOneWidget);
-    expect(shareFinder, findsOneWidget);
     expect(tester.getSize(watchFinder), tester.getSize(shareFinder));
+    expect(tester.getRect(watchFinder).top, greaterThan(dateRect.bottom));
   });
 
-  testWidgets('ItemCard renders Mini Cooper on Home with Watch and Share in bottom bar matching PWA', (tester) async {
-    tester.view.physicalSize = const Size(800, 1600);
+  testWidgets('ItemCardGrid renders My Items cleanly without overflow on narrow 360dp phone', (tester) async {
+    tester.view.physicalSize = const Size(720, 1440); // 360dp narrow phone
     tester.view.devicePixelRatio = 2.0;
 
-    final miniCooper = buildMiniCooper();
-    await tester.pumpWidget(wrapCard(miniCooper, mine: null));
+    final items = [buildMiniCooper(id: 11153)];
+
+    await tester.pumpWidget(
+      wrapWidget(
+        ItemCardGrid(
+          itemCount: items.length,
+          itemBuilder: (ctx, i) => ItemCard(item: items[i], mine: true),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Mini Cooper'), findsOneWidget);
-    expect(find.text('Lenker'), findsOneWidget);
-    expect(find.text('Brand: Mini', findRichText: true), findsOneWidget);
-    expect(find.text('+9'), findsOneWidget);
+    expect(find.text('Published'), findsOneWidget);
     expect(find.text('Nov 4, 2026'), findsOneWidget);
-
     final watchFinder = find.byKey(const ValueKey('item_card_watch_11153'));
     final shareFinder = find.byKey(const ValueKey('item_card_share_11153'));
-    expect(watchFinder, findsOneWidget);
-    expect(shareFinder, findsOneWidget);
-
-    // Watch and Share buttons must have identical size and sit in the bottom bar below the title
-    final watchRect = tester.getRect(watchFinder);
-    final shareRect = tester.getRect(shareFinder);
-    final titleRect = tester.getRect(find.text('Mini Cooper'));
-    expect(watchRect.size, shareRect.size);
-    expect(watchRect.top, greaterThan(titleRect.bottom));
-    expect(shareRect.top, closeTo(watchRect.top, 0.5));
+    expect(tester.getSize(watchFinder), tester.getSize(shareFinder));
   });
 }
