@@ -2032,11 +2032,13 @@ class ItemListScreenState extends State<ItemListScreen> {
               ),
             ),
 
-            // Per page switcher button (4 / 6 / 12)
+            // Per page switcher button (4 / 6 / 9 / 12)
             InkWell(
               onTap: () {
                 setState(() {
-                  _perPage = (_perPage == 6) ? 12 : (_perPage == 12 ? 4 : 6);
+                  const perPageOptions = [4, 6, 9, 12];
+                  final nextIdx = (perPageOptions.indexOf(_perPage) + 1) % perPageOptions.length;
+                  _perPage = perPageOptions[nextIdx];
                   _currentPage = 1;
                 });
                 _fetchItems(page: 1, refreshSuperitems: false);
