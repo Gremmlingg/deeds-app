@@ -669,255 +669,369 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               _buildActionToolbar(context, item, isDark, isAdmin, activeImageUrl),
 
               Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(12.0),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 1. Title
-                    Text(
-                      item.title,
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: -0.3),
-                    ),
-                    const SizedBox(height: 8),
+                    // 1. Header Card: Title, Username, Published/Draft Tag & Subitems (matching PWA item-header-card)
+                    Container(
+                      key: const ValueKey('detail_header_card'),
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14.0),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Title
+                          Text(
+                            item.title,
+                            style: const TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                              height: 1.25,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
 
-                    // 2. User and published or private
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 12,
-                          backgroundColor: isDark ? const Color(0xFF334155) : Theme.of(context).primaryColor.withValues(alpha: 0.15),
-                          backgroundImage: (item.authorAvatarUrl != null && item.authorAvatarUrl!.isNotEmpty)
-                              ? NetworkImage(item.authorAvatarUrl!)
-                              : null,
-                          child: (item.authorAvatarUrl == null || item.authorAvatarUrl!.isEmpty)
-                              ? Text(
-                                  item.authorNickname.isNotEmpty ? item.authorNickname[0].toUpperCase() : 'U',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark ? Colors.white : Theme.of(context).primaryColor,
-                                  ),
-                                )
-                              : null,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          item.authorNickname,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? const Color(0xFF93C5FD) : Theme.of(context).primaryColor,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: item.isPublished
-                                ? (isDark ? const Color(0xFF065F46) : const Color(0xFFD1FAE5))
-                                : (isDark ? const Color(0xFF78350F) : const Color(0xFFFEF3C7)),
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(
-                              color: item.isPublished
-                                  ? (isDark ? const Color(0xFF10B981) : const Color(0xFF6EE7B7))
-                                  : (isDark ? const Color(0xFFF59E0B) : const Color(0xFFFCD34D)),
-                              width: 0.5,
-                            ),
-                          ),
-                          child: Text(
-                            item.isPublished
-                                ? context.tr('common.status_published')
-                                : context.tr('upload.status_draft'),
-                            style: TextStyle(
-                              color: item.isPublished
-                                  ? (isDark ? const Color(0xFF6EE7B7) : const Color(0xFF065F46))
-                                  : (isDark ? const Color(0xFFFCD34D) : const Color(0xFF92400E)),
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    // 3. Subitem Values
-                    if (item.subitems.isNotEmpty && item.subitems.any((s) => s.value.trim().isNotEmpty)) ...[
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: item.subitems.where((s) => s.value.trim().isNotEmpty).map((s) {
-                          final isUrl = s.isUrl;
-                          final pillWidget = Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
-                                width: 0.8,
-                              ),
-                            ),
-                            child: RichText(
-                              text: TextSpan(
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: isDark ? Colors.white : Colors.black87,
-                                ),
+                          // Username & Published / Draft Tag
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  TextSpan(
-                                    text: '${context.tr('subitem.${s.fieldKey}') != 'subitem.${s.fieldKey}' ? context.tr('subitem.${s.fieldKey}') : s.name}: ',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
-                                    ),
+                                  CircleAvatar(
+                                    radius: 11,
+                                    backgroundColor: isDark
+                                        ? const Color(0xFF334155)
+                                        : Theme.of(context).primaryColor.withValues(alpha: 0.15),
+                                    backgroundImage: (item.authorAvatarUrl != null && item.authorAvatarUrl!.isNotEmpty)
+                                        ? NetworkImage(item.authorAvatarUrl!)
+                                        : null,
+                                    child: (item.authorAvatarUrl == null || item.authorAvatarUrl!.isEmpty)
+                                        ? Text(
+                                            item.authorNickname.isNotEmpty
+                                                ? item.authorNickname[0].toUpperCase()
+                                                : 'U',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: isDark ? Colors.white : Theme.of(context).primaryColor,
+                                            ),
+                                          )
+                                        : null,
                                   ),
-                                  TextSpan(
-                                    text: s.localizedValue(context),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    item.authorNickname,
                                     style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      decoration: isUrl ? TextDecoration.underline : null,
-                                      color: isUrl
-                                          ? (isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB))
-                                          : (s.isBoolean
-                                              ? ((s.value == '1' || s.value.toLowerCase() == 'yes')
-                                                  ? (isDark ? const Color(0xFF4ADE80) : Colors.green[700])
-                                                  : (isDark ? Colors.grey[400] : Colors.grey[600]))
-                                              : (isDark ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8))),
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDark
+                                          ? const Color(0xFF93C5FD)
+                                          : Theme.of(context).primaryColor,
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                          );
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: item.isPublished
+                                      ? const Color(0xFF10B981).withValues(alpha: 0.15)
+                                      : const Color(0xFF64748B).withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  item.isPublished
+                                      ? context.tr('common.status_published')
+                                      : context.tr('upload.status_draft'),
+                                  style: TextStyle(
+                                    color: item.isPublished
+                                        ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
+                                        : (isDark ? const Color(0xFFCBD5E1) : const Color(0xFF64748B)),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
 
-                          if (isUrl && s.value.trim().isNotEmpty) {
-                            return InkWell(
-                              borderRadius: BorderRadius.circular(6),
-                              onTap: () async {
-                                String urlStr = s.value.trim();
-                                if (!urlStr.startsWith('http://') && !urlStr.startsWith('https://')) {
-                                  urlStr = 'https://$urlStr';
-                                }
-                                final uri = Uri.tryParse(urlStr);
-                                if (uri != null) {
-                                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                }
-                              },
-                              child: pillWidget,
-                            );
-                          }
-                          return pillWidget;
-                        }).toList(),
-                      ),
-                    ],
+                          // Subitem Specifications (divided from header, caption before value, matching PWA)
+                          if (item.subitems.isNotEmpty &&
+                              item.subitems.any((s) => s.value.trim().isNotEmpty)) ...[
+                            Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(top: 10),
+                              padding: const EdgeInsets.only(top: 10),
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  top: BorderSide(
+                                    color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                                  ),
+                                ),
+                              ),
+                              child: Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: item.subitems
+                                    .where((s) => s.value.trim().isNotEmpty)
+                                    .map((s) {
+                                  final isUrl = s.isUrl;
+                                  final caption = s.localizedName(context);
+                                  final valueText = isUrl ? '🔗 ${s.displayUrl}' : s.localizedValue(context);
 
-                    // 4. Image and image selector (with superitem tag integrated onto picture without UTF-8 Icon)
-                    const SizedBox(height: 14),
-                    if (images.isNotEmpty) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            AspectRatio(
-                              aspectRatio: 16 / 10,
-                              child: PageView.builder(
-                                controller: _pageController,
-                                itemCount: images.length,
-                                onPageChanged: (idx) => setState(() => _currentImageIndex = idx),
-                                itemBuilder: (ctx, i) {
-                                  return GestureDetector(
-                                    onTap: () => _showFullSizeImage(images[i].url),
-                                    child: Container(
-                                      color: Colors.black,
-                                      child: AppNetworkImage(
-                                        imageUrl: images[i].url,
-                                        fallbackUrl: images[i].thumbnailUrl,
-                                        fit: BoxFit.contain,
-                                        errorWidget: const Center(
-                                          child: Icon(Icons.broken_image, color: Colors.white30, size: 48),
+                                  final pillWidget = Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                                        width: 0.9,
+                                      ),
+                                    ),
+                                    child: Text.rich(
+                                      TextSpan(
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B),
                                         ),
+                                        children: [
+                                          TextSpan(
+                                            text: '$caption: ',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w500,
+                                              color: isDark
+                                                  ? const Color(0xFF94A3B8)
+                                                  : const Color(0xFF64748B),
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text: valueText,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                              decoration: isUrl ? TextDecoration.underline : null,
+                                              color: isUrl
+                                                  ? (isDark
+                                                      ? const Color(0xFF60A5FA)
+                                                      : const Color(0xFF2563EB))
+                                                  : (s.isBoolean
+                                                      ? ((s.value == '1' ||
+                                                              s.value.toLowerCase() == 'yes' ||
+                                                              s.value.toLowerCase() == 'true')
+                                                          ? (isDark
+                                                              ? const Color(0xFF4ADE80)
+                                                              : Colors.green[700])
+                                                          : (isDark
+                                                              ? Colors.grey[400]
+                                                              : Colors.grey[600]))
+                                                      : (isDark
+                                                          ? const Color(0xFFF1F5F9)
+                                                          : const Color(0xFF0F172A))),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   );
-                                },
+
+                                  if (isUrl && s.value.trim().isNotEmpty) {
+                                    return InkWell(
+                                      borderRadius: BorderRadius.circular(6),
+                                      onTap: () async {
+                                        String urlStr = s.value.trim();
+                                        if (!urlStr.startsWith('http://') &&
+                                            !urlStr.startsWith('https://')) {
+                                          urlStr = 'https://$urlStr';
+                                        }
+                                        final uri = Uri.tryParse(urlStr);
+                                        if (uri != null) {
+                                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                        }
+                                      },
+                                      child: pillWidget,
+                                    );
+                                  }
+                                  return pillWidget;
+                                }).toList(),
                               ),
                             ),
-                            // Superitem Pill Overlay (Top Left - matching PWA layout without UTF-8 icon)
-                            Positioned(
-                              top: 8,
-                              left: 8,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.65),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  item.localizedSuperitem(context),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                          ],
+                        ],
+                      ),
+                    ),
+
+                    // 2. Image Viewer & Thumbnails (Full-width, Superitem top-left, Image counter bottom-right matching PWA)
+                    if (images.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        key: const ValueKey('detail_image_area'),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F172A),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.06),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(11),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              AspectRatio(
+                                aspectRatio: 4 / 3,
+                                child: PageView.builder(
+                                  controller: _pageController,
+                                  itemCount: images.length,
+                                  onPageChanged: (idx) => setState(() => _currentImageIndex = idx),
+                                  itemBuilder: (ctx, i) {
+                                    return GestureDetector(
+                                      onTap: () => _showFullSizeImage(images[i].url),
+                                      child: Container(
+                                        color: const Color(0xFF0F172A),
+                                        child: AppNetworkImage(
+                                          imageUrl: images[i].url,
+                                          fallbackUrl: images[i].thumbnailUrl,
+                                          fit: BoxFit.contain,
+                                          errorWidget: const Center(
+                                            child: Icon(Icons.broken_image, color: Colors.white30, size: 48),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 ),
                               ),
-                            ),
-                            // Counter Badge (Top Right)
-                            if (images.length > 1)
+
+                              // Superitem Pill Overlay (Top Left, matching PWA)
                               Positioned(
-                                top: 8,
-                                right: 8,
+                                top: 10,
+                                left: 10,
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                                   decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.65),
+                                    color: Colors.black.withValues(alpha: 0.7),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
-                                    '${context.tr('common.image')} ${_currentImageIndex + 1} ${context.tr('upload.counter_of')} ${images.length}',
-                                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w500),
+                                    item.localizedSuperitem(context),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
                               ),
-                            // Navigation Arrows over image
-                            if (images.length > 1) ...[
-                              if (_currentImageIndex > 0)
-                                Positioned(
-                                  left: 4,
-                                  child: IconButton(
-                                    icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: Colors.white70),
-                                    onPressed: () {
-                                      _pageController.previousPage(
-                                        duration: const Duration(milliseconds: 250),
-                                        curve: Curves.easeOut,
-                                      );
-                                    },
+
+                              // Image Counter Badge (Bottom Right, matching PWA .item-counter-badge)
+                              Positioned(
+                                bottom: 10,
+                                right: 10,
+                                child: Container(
+                                  key: const ValueKey('detail_image_counter'),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0F172A).withValues(alpha: 0.85),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(alpha: 0.25),
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.3),
+                                        blurRadius: 4,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Text(
+                                    '${context.tr('common.image')} ${_currentImageIndex + 1} ${context.tr('upload.counter_of')} ${images.length}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
-                              if (_currentImageIndex < images.length - 1)
-                                Positioned(
-                                  right: 4,
-                                  child: IconButton(
-                                    icon: const Icon(Icons.arrow_forward_ios, size: 20, color: Colors.white70),
-                                    onPressed: () {
-                                      _pageController.nextPage(
-                                        duration: const Duration(milliseconds: 250),
-                                        curve: Curves.easeOut,
-                                      );
-                                    },
+                              ),
+
+                              // Navigation Arrows over image
+                              if (images.length > 1) ...[
+                                if (_currentImageIndex > 0)
+                                  Positioned(
+                                    left: 8,
+                                    child: Material(
+                                      color: Colors.black.withValues(alpha: 0.45),
+                                      shape: const CircleBorder(),
+                                      child: IconButton(
+                                        constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(Icons.chevron_left, size: 22, color: Colors.white),
+                                        onPressed: () {
+                                          _pageController.previousPage(
+                                            duration: const Duration(milliseconds: 250),
+                                            curve: Curves.easeOut,
+                                          );
+                                        },
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                if (_currentImageIndex < images.length - 1)
+                                  Positioned(
+                                    right: 8,
+                                    child: Material(
+                                      color: Colors.black.withValues(alpha: 0.45),
+                                      shape: const CircleBorder(),
+                                      child: IconButton(
+                                        constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(Icons.chevron_right, size: 22, color: Colors.white),
+                                        onPressed: () {
+                                          _pageController.nextPage(
+                                            duration: const Duration(milliseconds: 250),
+                                            curve: Curves.easeOut,
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
-                      // Image Selector Thumbnails Row below main image
+
+                      // Image Selector Thumbnails Row with number badges (matching PWA .item-thumbs-row)
                       if (images.length > 1) ...[
                         const SizedBox(height: 8),
                         SizedBox(
-                          height: 52,
+                          height: 56,
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             itemCount: images.length,
@@ -934,23 +1048,49 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                   );
                                 },
                                 child: Container(
-                                  width: 52,
-                                  height: 52,
+                                  width: 56,
+                                  height: 56,
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
                                       color: isSelected
                                           ? Theme.of(context).primaryColor
-                                          : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+                                          : (isDark
+                                              ? const Color(0xFF334155)
+                                              : const Color(0xFFE2E8F0)),
                                       width: isSelected ? 2.5 : 1,
                                     ),
                                   ),
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(6),
-                                    child: AppNetworkImage(
-                                      imageUrl: images[idx].thumbnailUrl,
-                                      fallbackUrl: images[idx].url,
-                                      fit: BoxFit.cover,
+                                    child: Stack(
+                                      fit: StackFit.expand,
+                                      children: [
+                                        AppNetworkImage(
+                                          imageUrl: images[idx].thumbnailUrl,
+                                          fallbackUrl: images[idx].url,
+                                          fit: BoxFit.cover,
+                                        ),
+                                        Positioned(
+                                          bottom: 2,
+                                          right: 2,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black.withValues(alpha: 0.72),
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              '${idx + 1}',
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -960,39 +1100,117 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         ),
                       ],
                     ] else if (item.coverImageUrl.isNotEmpty) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Stack(
-                          children: [
-                            GestureDetector(
-                              onTap: () => _showFullSizeImage(item.coverImageUrl),
-                              child: AspectRatio(
-                                aspectRatio: 16 / 10,
-                                child: AppNetworkImage(
-                                  imageUrl: item.coverImageUrl,
-                                  fallbackUrl: item.thumbnailUrl,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                            ),
-                            // Superitem Pill Overlay (without UTF-8 icon)
-                            Positioned(
-                              top: 8,
-                              left: 8,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.65),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  item.localizedSuperitem(context),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
+                      const SizedBox(height: 12),
+                      Container(
+                        key: const ValueKey('detail_image_area'),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F172A),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(11),
+                          child: Stack(
+                            children: [
+                              GestureDetector(
+                                onTap: () => _showFullSizeImage(item.coverImageUrl),
+                                child: AspectRatio(
+                                  aspectRatio: 4 / 3,
+                                  child: AppNetworkImage(
+                                    imageUrl: item.coverImageUrl,
+                                    fallbackUrl: item.thumbnailUrl,
+                                    fit: BoxFit.contain,
                                   ),
                                 ),
+                              ),
+                              Positioned(
+                                top: 10,
+                                left: 10,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.7),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    item.localizedSuperitem(context),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 10,
+                                right: 10,
+                                child: Container(
+                                  key: const ValueKey('detail_image_counter'),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0F172A).withValues(alpha: 0.85),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(alpha: 0.25),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${context.tr('common.image')} 1 ${context.tr('upload.counter_of')} 1',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+
+                    // 3. Description Card (Full-width bordered card matching PWA)
+                    if (item.description.trim().isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        key: const ValueKey('detail_description_card'),
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14.0),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.tr('items.filter_desc'),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            SelectableText(
+                              item.description.trim(),
+                              style: TextStyle(
+                                fontSize: 14,
+                                height: 1.55,
+                                color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B),
                               ),
                             ),
                           ],
@@ -1000,62 +1218,60 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       ),
                     ],
 
-                    // 5. Description
-                    if (item.description.trim().isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        context.tr('items.filter_desc'),
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        item.description,
-                        style: TextStyle(
-                          fontSize: 14,
-                          height: 1.5,
-                          color: isDark ? Colors.grey[300] : Colors.grey[800],
-                        ),
-                      ),
-                    ],
-
-                    // 6. Contact / Send Message Button (for non-owners)
+                    // 4. Contact / Send Message Card (for non-owners, matching PWA card style)
                     if (!item.canEdit) ...[
-                      const SizedBox(height: 20),
-                      const Divider(),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              item.authorNickname,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                            ),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14.0),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
                           ),
-                          ElevatedButton.icon(
-                            icon: const Icon(Icons.chat_bubble_outline, size: 16),
-                            label: Text(context.tr('common.send')),
-                            style: ElevatedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
                             ),
-                            onPressed: () {
-                              final auth = Provider.of<AuthProvider>(context, listen: false);
-                              if (!auth.isAuthenticated) {
-                                Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
-                                return;
-                              }
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => ChatScreen(
-                                    otherUserId: item.userId,
-                                    otherNickname: item.authorNickname,
-                                    attachedItemId: item.id,
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                item.authorNickname,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                              ),
+                            ),
+                            ElevatedButton.icon(
+                              icon: const Icon(Icons.chat_bubble_outline, size: 16),
+                              label: Text(context.tr('common.send')),
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              ),
+                              onPressed: () {
+                                final auth = Provider.of<AuthProvider>(context, listen: false);
+                                if (!auth.isAuthenticated) {
+                                  Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
+                                  return;
+                                }
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ChatScreen(
+                                      otherUserId: item.userId,
+                                      otherNickname: item.authorNickname,
+                                      attachedItemId: item.id,
+                                    ),
                                   ),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ],
@@ -1065,7 +1281,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
         ),
       ),
-    
+
       bottomNavigationBar: null,
     );
   }
