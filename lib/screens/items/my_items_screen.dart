@@ -304,7 +304,7 @@ class MyItemsScreenState extends State<MyItemsScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final crossAxisCount = constraints.maxWidth > 600 ? 3 : (constraints.maxWidth > 380 ? 2 : 1);
-        final cardAspectRatio = crossAxisCount == 1 ? 1.02 : 0.63;
+        final cardAspectRatio = crossAxisCount == 1 ? 0.86 : 0.63;
         return GridView.builder(
           controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),

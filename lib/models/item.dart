@@ -109,6 +109,13 @@ class ItemSubitem {
     return unit.isNotEmpty ? '$value $unit' : value;
   }
 
+  String localizedName(BuildContext context) {
+    final trKey = 'subitem.$fieldKey';
+    final trVal = context.tr(trKey);
+    if (trVal != trKey && trVal.isNotEmpty) return trVal;
+    return name.isNotEmpty ? name : fieldKey;
+  }
+
   String localizedValue(BuildContext context) {
     if (value.isEmpty) return '';
     if (isBoolean) {

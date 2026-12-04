@@ -97,7 +97,7 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final crossAxisCount = constraints.maxWidth > 600 ? 3 : (constraints.maxWidth > 380 ? 2 : 1);
-        final cardAspectRatio = crossAxisCount == 1 ? 1.02 : 0.63;
+        final cardAspectRatio = crossAxisCount == 1 ? 0.86 : 0.63;
         return RefreshIndicator(
           onRefresh: _loadWatchlist,
           child: GridView.builder(

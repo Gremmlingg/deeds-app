@@ -7,6 +7,7 @@ import '../../models/item.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/item_service.dart';
+import '../../services/share_service.dart';
 import '../../services/storage_service.dart';
 import '../../widgets/app_network_image.dart';
 import '../../widgets/item_card.dart';
@@ -1546,7 +1547,7 @@ class ItemListScreenState extends State<ItemListScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final crossAxisCount = constraints.maxWidth > 600 ? 3 : (constraints.maxWidth > 380 ? 2 : 1);
-        final cardAspectRatio = crossAxisCount == 1 ? 1.02 : 0.63;
+        final cardAspectRatio = crossAxisCount == 1 ? 0.86 : 0.63;
 
         return GestureDetector(
           onHorizontalDragEnd: (details) {
@@ -1601,12 +1602,173 @@ class ItemListScreenState extends State<ItemListScreen> {
     );
   }
 
+  Future<void> _handleListWatchlistTap(Item item) async {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (!auth.isAuthenticated) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
+      refreshData();
+      return;
+    }
+    try {
+      final nowIn = await ItemService.toggleWatchlist(item.id);
+      _fetchItems(page: _currentPage, refreshSuperitems: false);
+      if (!mounted) return;
+      final msg = nowIn
+          ? context.tr('upload.added_to_watchlist')
+          : context.tr('upload.removed_from_watchlist');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(msg),
+          duration: const Duration(seconds: 1),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Watchlist error: $e')),
+      );
+    }
+  }
+
+  Future<void> _handleListShareTap(Item item) async {
+    final shareUrl = '${ApiConfig.serverRoot}/item_details.php?id=${item.id}';
+    final shareText = '${item.title}\n$shareUrl';
+    final success = await ShareService.share(
+      text: shareText,
+      subject: item.title,
+    );
+    if (mounted && success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.tr('common.copied')),
+          backgroundColor: Colors.green,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Widget _buildListSubitemRow(Item item, bool isDark) {
+    final displayed = item.subitems.where((s) => s.value.trim().isNotEmpty).toList();
+    if (displayed.isEmpty) return const SizedBox.shrink();
+
+    final first = displayed.first;
+    final extraCount = displayed.length - 1;
+    final caption = first.localizedName(context);
+    final valueText = first.isUrl ? first.displayUrl : first.localizedValue(context);
+
+    final pillBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
+    final pillBorder = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final mutedColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final mainColor = isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4.0),
+      child: Row(
+        children: [
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              decoration: BoxDecoration(
+                color: pillBg,
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(color: pillBorder, width: 0.8),
+              ),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '$caption: ',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w500,
+                        color: mutedColor,
+                      ),
+                    ),
+                    TextSpan(
+                      text: valueText,
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w600,
+                        color: mainColor,
+                      ),
+                    ),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          if (extraCount > 0) ...[
+            const SizedBox(width: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              decoration: BoxDecoration(
+                color: pillBg,
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(color: pillBorder, width: 0.8),
+              ),
+              child: Text(
+                '+$extraCount',
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w600,
+                  color: mutedColor,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildListActionButton({
+    required String tooltip,
+    required VoidCallback onTap,
+    required Widget icon,
+    required bool isDark,
+    bool highlighted = false,
+  }) {
+    final bgColor = highlighted
+        ? const Color(0xFFF59E0B).withValues(alpha: 0.15)
+        : (isDark ? const Color(0xFF1E293B) : Colors.white);
+    final borderColor = highlighted
+        ? const Color(0xFFF59E0B)
+        : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1));
+
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: bgColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: BorderSide(color: borderColor, width: 1),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6),
+          onTap: onTap,
+          child: SizedBox(
+            width: 30,
+            height: 28,
+            child: Center(child: icon),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildListItem(Item item, int index) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
     final superDisplay = item.localizedSuperitem(context);
     final formattedDate = _formatDate(item.createdAt);
+    final borderColor = isDark ? const Color(0xFF24324A) : Colors.grey[200]!;
+    final barBg = isDark ? const Color(0xFF1A2538) : const Color(0xFFF8FAFC);
 
     return Card(
       elevation: 1.5,
@@ -1614,213 +1776,211 @@ class ItemListScreenState extends State<ItemListScreen> {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: isDark ? const Color(0xFF24324A) : Colors.grey[200]!,
-        ),
+        side: BorderSide(color: borderColor),
       ),
-      child: InkWell(
-        onTap: () async {
-          await Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ItemDetailScreen(
-                itemId: item.id,
-                items: _items,
-                initialIndex: index,
-                superitem: _selectedSuperitem,
-                searchQuery: _searchQuery,
-                currentPage: _currentPage,
-                totalPages: _totalPages,
-                totalCount: _totalCount,
-                perPage: _perPage,
-              ),
-            ),
-          );
-          _fetchItems(page: _currentPage, refreshSuperitems: true);
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(10.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Image Thumbnail (16:10 ratio, 125px width)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  width: 125,
-                  height: 80,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      AppNetworkImage(
-                        imageUrl: item.thumbnailUrl,
-                        fallbackUrl: item.coverImageUrl,
-                        fit: BoxFit.cover,
-                        placeholder: Container(
-                          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
-                          child: const Icon(Icons.image_outlined, color: Colors.grey),
-                        ),
-                        errorWidget: Container(
-                          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
-                          child: const Icon(Icons.photo, color: Colors.grey),
-                        ),
-                      ),
-                      // Pill overlay top-left
-                      Positioned(
-                        top: 4,
-                        left: 4,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.65),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            superDisplay,
-                            style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Colors.white),
-                          ),
-                        ),
-                      ),
-                      // Image count bottom-right (without icon, matching PWA)
-                      Positioned(
-                        bottom: 4,
-                        right: 4,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.65),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            '${item.imageCount} ${item.imageCount == 1 ? context.tr('common.image') : context.tr('common.images')}',
-                            style: const TextStyle(fontSize: 8.5, color: Colors.white, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ),
-                    ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ItemDetailScreen(
+                    itemId: item.id,
+                    items: _items,
+                    initialIndex: index,
+                    superitem: _selectedSuperitem,
+                    searchQuery: _searchQuery,
+                    currentPage: _currentPage,
+                    totalPages: _totalPages,
+                    totalCount: _totalCount,
+                    perPage: _perPage,
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-
-              // Info Column
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Title
-                    Text(
-                      item.title,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-
-                    // Description Preview
-                    Text(
-                      item.description.trim().isNotEmpty
-                          ? item.description
-                          : context.tr('home.no_description'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? Colors.grey[400] : Colors.grey[600],
-                      ),
-                    ),
-
-                    // Subitem Pills
-                    if (item.subitems.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4.0),
-                        child: Wrap(
-                          spacing: 4,
-                          children: item.subitems.where((s) => s.value.isNotEmpty).take(2).map((s) {
-                            return Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+              );
+              _fetchItems(page: _currentPage, refreshSuperitems: true);
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(10.0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Image Thumbnail (16:10 ratio, 120px width)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: SizedBox(
+                      width: 120,
+                      height: 82,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          AppNetworkImage(
+                            imageUrl: item.thumbnailUrl,
+                            fallbackUrl: item.coverImageUrl,
+                            fit: BoxFit.cover,
+                            placeholder: Container(
+                              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                              child: const Icon(Icons.image_outlined, color: Colors.grey),
+                            ),
+                            errorWidget: Container(
+                              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                              child: const Icon(Icons.photo, color: Colors.grey),
+                            ),
+                          ),
+                          // Pill overlay top-left
+                          Positioned(
+                            top: 4,
+                            left: 4,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                               decoration: BoxDecoration(
-                                color: isDark ? const Color(0xFF334155) : theme.primaryColor.withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(4),
+                                color: Colors.black.withValues(alpha: 0.65),
+                                borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                s.localizedValue(context),
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: isDark ? const Color(0xFFE2E8F0) : theme.primaryColor,
-                                ),
+                                superDisplay,
+                                style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Colors.white),
                               ),
-                            );
-                          }).toList(),
-                        ),
+                            ),
+                          ),
+                          // Image count bottom-right (without icon, matching PWA)
+                          Positioned(
+                            bottom: 4,
+                            right: 4,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.65),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '${item.imageCount} ${item.imageCount == 1 ? context.tr('common.image') : context.tr('common.images')}',
+                                style: const TextStyle(fontSize: 8.5, color: Colors.white, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
 
-                    const SizedBox(height: 6),
-
-                    // Footer: Author & Date & Watchlist
-                    Row(
+                  // Info Column
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        ClipOval(
-                          child: SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: (item.authorAvatarUrl != null && item.authorAvatarUrl!.isNotEmpty)
-                                ? AppNetworkImage(
-                                    imageUrl: item.authorAvatarUrl!,
-                                    fit: BoxFit.cover,
-                                    placeholder: _buildListAvatarInitial(item, isDark, theme),
-                                    errorWidget: _buildListAvatarInitial(item, isDark, theme),
-                                  )
-                                : _buildListAvatarInitial(item, isDark, theme),
+                        // Title
+                        Text(
+                          item.title,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+
+                        // Description Preview (2 lines matching PWA)
+                        Text(
+                          item.description.trim().isNotEmpty
+                              ? item.description
+                              : context.tr('home.no_description'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isDark ? Colors.grey[400] : Colors.grey[600],
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            item.authorNickname,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11, color: isDark ? Colors.grey[300] : Colors.grey[700]),
-                          ),
-                        ),
+
+                        // Single-line Subitem Pill with caption + extra count
+                        _buildListSubitemRow(item, isDark),
+
                         if (formattedDate.isNotEmpty) ...[
+                          const SizedBox(height: 5),
                           Text(
                             formattedDate,
-                            style: const TextStyle(fontSize: 10, color: Colors.grey),
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: isDark ? Colors.grey[400] : Colors.grey[600],
+                            ),
                           ),
-                          const SizedBox(width: 8),
                         ],
-                        // Watchlist star
-                        InkWell(
-                          onTap: () async {
-                            final nowIn = await ItemService.toggleWatchlist(item.id);
-                            _fetchItems(page: _currentPage, refreshSuperitems: false);
-                            if (!mounted) return;
-                            final msg = nowIn
-                                ? context.tr('upload.added_to_watchlist')
-                                : context.tr('upload.removed_from_watchlist');
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(msg),
-                                duration: const Duration(seconds: 1),
-                              ),
-                            );
-                          },
-                          child: Icon(
-                            item.inWatchlist ? Icons.star : Icons.star_border,
-                            size: 16,
-                            color: item.inWatchlist ? const Color(0xFFFBBF24) : Colors.grey,
-                          ),
-                        ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+
+          // Bottom Publisher & Watch/Share Action Bar (matching PWA .item-card-publisher-bar)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: barBg,
+              border: Border(top: BorderSide(color: borderColor)),
+            ),
+            child: Row(
+              children: [
+                ClipOval(
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: (item.authorAvatarUrl != null && item.authorAvatarUrl!.isNotEmpty)
+                        ? AppNetworkImage(
+                            imageUrl: item.authorAvatarUrl!,
+                            fit: BoxFit.cover,
+                            placeholder: _buildListAvatarInitial(item, isDark, theme),
+                            errorWidget: _buildListAvatarInitial(item, isDark, theme),
+                          )
+                        : _buildListAvatarInitial(item, isDark, theme),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    item.authorNickname,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? Colors.grey[300] : Colors.grey[700],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _buildListActionButton(
+                  tooltip: item.inWatchlist
+                      ? context.tr('upload.in_watchlist')
+                      : context.tr('upload.add_watchlist'),
+                  onTap: () => _handleListWatchlistTap(item),
+                  isDark: isDark,
+                  highlighted: item.inWatchlist,
+                  icon: Icon(
+                    item.inWatchlist ? Icons.star : Icons.star_border,
+                    size: 16,
+                    color: item.inWatchlist
+                        ? const Color(0xFFF59E0B)
+                        : (isDark ? Colors.grey[400] : Colors.grey[600]),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                _buildListActionButton(
+                  tooltip: context.tr('upload.btn_share'),
+                  onTap: () => _handleListShareTap(item),
+                  isDark: isDark,
+                  icon: Icon(
+                    Icons.share_outlined,
+                    size: 15,
+                    color: isDark ? Colors.grey[300] : Colors.grey[700],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
